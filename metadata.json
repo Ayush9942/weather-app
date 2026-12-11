@@ -1,0 +1,6 @@
+{
+  "name": "Aether Weather",
+  "description": "Minimal dark-mode Material 3 glass weather app with live forecasts and practical atmospheric tools.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
