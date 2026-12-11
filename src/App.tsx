@@ -21,8 +21,9 @@ import { WeatherTools } from './components/WeatherTools.tsx';
 import type {
   SavedLocation,
   TemperatureUnit,
-  WeatherResponse,
 } from './types/weather.ts';
+import { fetchForecast } from './utils/weatherClient.ts';
+import type { ForecastResult } from './utils/weatherClient.ts';
 import {
   formatDayLabel,
   formatLocalTime,
@@ -83,7 +84,7 @@ export default function App() {
   const [unit, setUnit] = useState<TemperatureUnit>(readStoredUnit);
   const [query, setQuery] = useState<string>(readLastQuery);
   const [labelOverride, setLabelOverride] = useState<PlaceLabelOverride | null>(null);
-  const [weather, setWeather] = useState<WeatherResponse | null>(null);
+  const [weather, setWeather] = useState<ForecastResult | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,7 +93,7 @@ export default function App() {
   const [gpsLoading, setGpsLoading] = useState<boolean>(false);
   const [savedLocations, setSavedLocations] = useState<SavedLocation[]>(readSavedLocations);
   const [savedSnapshots, setSavedSnapshots] = useState<
-    Record<string, { tempC: number; tempF: number; conditionText: string; category: WeatherResponse['current']['conditionCategory']; isDay: boolean }>
+    Record<string, { tempC: number; tempF: number; conditionText: string; category: ForecastResult['current']['conditionCategory']; isDay: boolean }>
   >({});
 
   const fetchWeather = useCallback(
@@ -105,13 +106,7 @@ export default function App() {
       setError(null);
 
       try {
-        const res = await fetch(
-          `/api/weather/forecast?q=${encodeURIComponent(targetQuery)}&days=3`
-        );
-        const body = (await res.json()) as WeatherResponse & { error?: string };
-        if (!res.ok) {
-          throw new Error(body.error || 'Could not retrieve weather data.');
-        }
+        const body = await fetchForecast(targetQuery, 3);
         setWeather(body);
         setSelectedDayIndex(0);
         try {
@@ -179,11 +174,7 @@ export default function App() {
       const entries = await Promise.all(
         savedLocations.map(async (loc) => {
           try {
-            const res = await fetch(
-              `/api/weather/forecast?q=${encodeURIComponent(loc.query)}&days=1`
-            );
-            if (!res.ok) return null;
-            const data = (await res.json()) as WeatherResponse;
+            const data = await fetchForecast(loc.query, 1);
             return [
               loc.id,
               {
@@ -383,8 +374,8 @@ export default function App() {
       </header>
 
       <main className="max-w-6xl mx-auto px-5 sm:px-8 pt-6 sm:pt-8 space-y-6">
-        {/* Subtle informational notice when WEATHER_API_KEY secret is not yet added */}
-        {weather && !weather.apiKeyConfigured && (
+        {/* Subtle informational notice when running with server backend but WEATHER_API_KEY secret is not yet added */}
+        {weather && !weather.apiKeyConfigured && !weather.staticHostMode && (
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-3 rounded-[20px] bg-white/[0.04] border border-white/[0.08] text-xs text-[#C4CFE0]">
             <span>
               Using live fallback weather feed. Add{' '}

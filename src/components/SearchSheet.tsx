@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, LocateFixed, MapPin, Search, X } from 'lucide-react';
 import type { SavedLocation, SearchLocationResult } from '../types/weather.ts';
+import { searchCities } from '../utils/weatherClient.ts';
 
 interface SearchSheetProps {
   open: boolean;
@@ -69,19 +70,8 @@ export function SearchSheet({
       setSearching(true);
       setSearchError(null);
       try {
-        const res = await fetch(`/api/weather/search?q=${encodeURIComponent(trimmed)}`, {
-          signal: controller.signal,
-        });
-        const data = (await res.json()) as {
-          results?: SearchLocationResult[];
-          error?: string;
-        };
-        if (!res.ok) {
-          setSearchError(data.error ?? 'Search unavailable.');
-          setResults([]);
-        } else {
-          setResults(data.results ?? []);
-        }
+        const list = await searchCities(trimmed, controller.signal);
+        setResults(list);
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
           setSearchError('Could not complete search.');
